@@ -1,1 +1,463 @@
 <!-- here code -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy 35th Birthday, Agnes — Holiday Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            champagne: '#C5A059',
+            ink: '#1F2421',
+            linen: '#F7F4EE',
+            moss: '#354A3E'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-linen text-ink antialiased min-h-screen">
+  <header class="border-b border-ink/10 bg-white/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div>
+        <span class="text-xs uppercase tracking-[0.2em] text-champagne font-semibold">35th Birthday Edition</span>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Agnes’s European Escape Quiz</h1>
+      </div>
+      <button id="restartTopBtn" onclick="restartQuiz()" class="hidden text-sm px-3 py-1.5 rounded-full border border-ink/20 hover:bg-ink/5 transition">
+        Restart
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-5 py-8 sm:py-12">
+    <section id="heroSection" class="bg-white rounded-3xl p-7 sm:p-11 shadow-sm border border-ink/10">
+      <p class="inline-block text-xs uppercase tracking-[0.2em] bg-champagne/15 text-ink px-3 py-1 rounded-full font-medium mb-4">
+        Happy 35th Birthday, Agnes
+      </p>
+      <h2 class="text-3xl sm:text-5xl font-serif font-semibold leading-tight mb-4">
+        Which uncrowded corner of Europe should we celebrate in?
+      </h2>
+      <p class="text-ink/75 text-base sm:text-lg leading-relaxed mb-6">
+        Answer 10 quick questions about landscapes, tables, and atmosphere. At the end, all five 10-day boutique plans will be ranked in order of your points—ready to preview or download as individual PDFs.
+      </p>
+      <div class="grid sm:grid-cols-5 gap-2.5 mb-8 text-xs">
+        <div class="rounded-xl bg-linen p-3 border border-ink/10 font-medium">Alentejo, PT</div>
+        <div class="rounded-xl bg-linen p-3 border border-ink/10 font-medium">Friuli-Venezia Giulia, IT</div>
+        <div class="rounded-xl bg-linen p-3 border border-ink/10 font-medium">Ariège, FR</div>
+        <div class="rounded-xl bg-linen p-3 border border-ink/10 font-medium">Rhodope Mountains, BG</div>
+        <div class="rounded-xl bg-linen p-3 border border-ink/10 font-medium">Samegrelo-Zemo Svaneti, GE</div>
+      </div>
+      <button onclick="startQuiz()" class="bg-moss text-white px-7 py-3.5 rounded-full font-medium hover:opacity-95 transition">
+        Start Agnes’s Quiz
+      </button>
+    </section>
+
+    <section id="quizSection" class="hidden bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-ink/10">
+      <div class="flex items-center justify-between text-xs uppercase tracking-wider text-ink/60 mb-2">
+        <span id="questionCounter">Question 1 of 10</span>
+        <span id="progressPercent">10%</span>
+      </div>
+      <div class="w-full h-2 bg-linen rounded-full overflow-hidden mb-7">
+        <div id="progressBar" class="h-full bg-champagne transition-all duration-300" style="width: 10%"></div>
+      </div>
+      <h3 id="questionPrompt" class="text-2xl sm:text-3xl font-serif font-semibold mb-6"></h3>
+      <div id="optionsContainer" class="space-y-3"></div>
+      <div class="mt-8 flex items-center justify-between">
+        <button id="prevBtn" onclick="prevQuestion()" class="px-5 py-2.5 rounded-full border border-ink/20 text-sm hover:bg-linen transition disabled:opacity-40" disabled>
+          Back
+        </button>
+        <button id="nextBtn" onclick="nextQuestion()" class="px-6 py-2.5 rounded-full bg-moss text-white text-sm font-medium hover:opacity-95 transition disabled:opacity-40" disabled>
+          Next
+        </button>
+      </div>
+    </section>
+
+    <section id="tieSection" class="hidden bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-champagne/50">
+      <p class="text-xs uppercase tracking-[0.2em] text-champagne font-semibold mb-2">Tie-Breaker for Agnes</p>
+      <h3 class="text-2xl sm:text-3xl font-serif font-semibold mb-3">You’re tied at the top!</h3>
+      <p class="text-ink/75 mb-6">Which of your tied destinations would you rather eat from for five days straight?</p>
+      <div id="tieOptions" class="grid sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <section id="resultsSection" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl p-7 sm:p-10 shadow-sm border border-champagne/60">
+        <p class="text-xs uppercase tracking-[0.2em] text-champagne font-semibold mb-2">Top Match for Agnes’s 35th</p>
+        <h2 id="winnerTitle" class="text-3xl sm:text-4xl font-serif font-semibold mb-2"></h2>
+        <p id="winnerSummary" class="text-ink/75 mb-6"></p>
+        <div class="flex flex-wrap gap-3">
+          <button id="winnerPreviewBtn" class="px-5 py-2.5 rounded-full border border-ink/25 text-sm font-medium hover:bg-linen transition">
+            Preview 10-Day Plan
+          </button>
+          <button id="winnerPdfBtn" class="px-5 py-2.5 rounded-full bg-moss text-white text-sm font-medium hover:opacity-95 transition">
+            Download #1 PDF Plan
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-xl font-serif font-semibold mb-3">All 5 Plans Ranked by Your Points</h3>
+        <div id="rankingList" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="planModal" class="hidden fixed inset-0 bg-black/50 z-50 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-xl">
+      <div class="flex items-start justify-between gap-4 border-b border-ink/10 pb-4 mb-5">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-champagne font-semibold">Prepared for Agnes’s 35th Birthday</p>
+          <h3 id="modalTitle" class="text-2xl font-serif font-semibold"></h3>
+        </div>
+        <button onclick="closeModal()" class="text-sm px-3 py-1 rounded-full border border-ink/20 hover:bg-linen">Close</button>
+      </div>
+      <div id="modalContent" class="space-y-3 text-sm leading-relaxed"></div>
+      <div class="mt-6 pt-4 border-t border-ink/10 flex justify-end">
+        <button id="modalPdfBtn" class="px-5 py-2.5 rounded-full bg-moss text-white text-sm font-medium">Download PDF Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="max-w-4xl mx-auto px-5 py-8 text-center text-xs text-ink/55">
+    Prepared for Agnes’s 35th Birthday — Five uncrowded European 10-day itineraries.
+  </footer>
+
+  <script>
+    const DESTINATIONS = {
+      alentejo: {
+        id: 'alentejo',
+        name: 'Alentejo, Portugal',
+        fileSlug: 'Alentejo-Portugal',
+        tagline: 'Cork-oak savannahs, whitewashed hilltop towns, estate comfort, and quiet Atlantic cliffs.',
+        days: [
+          'Days 1–2: Évora & Megaliths — Roman temple walks, cork-oak estates, and estate spa stays.',
+          'Days 3–4: Monsaraz & Alqueva — Stargazing over the reservoir, pottery studios, and long lunches.',
+          'Days 5–6: Estremoz & Marvão — Marble towns, fortress walls, and bold Alentejo reds.',
+          'Days 7–8: Comporta & Melides — Pine-framed dunes, rice-paddy sunsets, and boutique coastal retreats.',
+          'Days 9–10: Costa Vicentina & Return — Clifftop trails, grilled seafood, and departure.'
+        ]
+      },
+      friuli: {
+        id: 'friuli',
+        name: 'Friuli-Venezia Giulia, Italy',
+        fileSlug: 'Friuli-Venezia-Giulia-Italy',
+        tagline: 'Alpine-Adriatic crossroads with indigenous whites, San Daniele prosciutto, and Habsburg elegance.',
+        days: [
+          'Days 1–2: Trieste — Grand coffeehouses, Miramare cliffs, and Bora-swept harbor promenades.',
+          'Days 3–4: Collio & Cividale — Rolling vineyard hills, Friulano tastings, and Lombard bridges.',
+          'Days 5–6: Aquileia & Grado — Early Christian mosaics, lagoon boat rides, and seafood.',
+          'Days 7–8: San Daniele & Carnia — Prosciutto cellars, mountain valleys, and frico suppers.',
+          'Days 9–10: Julian Alps Foothills & Return — Quiet trails, thermal recovery, and departure.'
+        ]
+      },
+      ariege: {
+        id: 'ariege',
+        name: 'Ariège, France',
+        fileSlug: 'Ariege-France',
+        tagline: 'Pyrenean cirques, painted prehistoric caves, Cathar citadels, and pastoral calm.',
+        days: [
+          'Days 1–2: Foix & River Valleys — Castle overlooks, markets, and stone-house hospitality.',
+          'Days 3–4: Tarascon & Caves — Guided prehistoric cave art and subterranean river wonders.',
+          'Days 5–6: Mirepoix & Cathar Country — Timbered arcades, hilltop ruins, and farm cheeses.',
+          'Days 7–8: High Passes & Lakes — Alpine cirque walks, wild herbs, and hearth dinners.',
+          'Days 9–10: Couserans & Return — Forested valleys, slow mornings, and departure.'
+        ]
+      },
+      rhodope: {
+        id: 'rhodope',
+        name: 'Rhodope Mountains, Bulgaria',
+        fileSlug: 'Rhodope-Mountains-Bulgaria',
+        tagline: 'Broad pine ridges, mineral springs, clay-pot cooking, and deeply rooted folk traditions.',
+        days: [
+          'Days 1–2: Plovdiv Gateway & Smolyan — Old-town transitions into forested mountain air.',
+          'Days 3–4: Shiroka Laka & Gela — Rhodope architecture, gaida music, and patatnik feasts.',
+          'Days 5–6: Trigrad Gorge & Caves — Limestone canyons, viewpoints, and herbal teas.',
+          'Days 7–8: Devin & Mineral Spas — Thermal pools, ridge walks, and unhurried recovery.',
+          'Days 9–10: Bachkovo & Return — Monastery courtyards, forest drives, and departure.'
+        ]
+      },
+      svaneti: {
+        id: 'svaneti',
+        name: 'Samegrelo-Zemo Svaneti, Georgia',
+        fileSlug: 'Samegrelo-Zemo-Svaneti-Georgia',
+        tagline: 'Medieval tower villages, glaciated Caucasus peaks, canyons, and unforgettable Megrelian tables.',
+        days: [
+          'Days 1–2: Tbilisi Arrival & Design Stay — Sulfur baths, markets, and natural-wine pairings.',
+          'Days 3–4: Kakheti Vineyards — Qvevri cellars, estate grounds, and supra hospitality.',
+          'Days 5–6: Zemo Svaneti (Mestia & Ushguli) — Defensive towers, alpine walks, and spa recovery.',
+          'Days 7–8: Samegrelo Canyons & Zugdidi — Martvili Gorge, Dadiani grounds, and elargi.',
+          'Days 9–10: Buffer & Return — Scenic transfer, final feast, and departure.'
+        ]
+      }
+    };
+
+    const QUESTIONS = [
+      { prompt: 'First morning view as you open the curtains:', choices: [
+        { dest: 'alentejo', text: 'Cork-oak plains and sun-warmed cliffs above the Atlantic' },
+        { dest: 'friuli', text: 'Limestone peaks rising behind a crisp, orderly valley' },
+        { dest: 'ariege', text: 'Misty beech-and-fir slopes with a stone castle on the ridge' },
+        { dest: 'rhodope', text: 'Rolling pine ridges and quiet smoke from a village chimney' },
+        { dest: 'svaneti', text: 'Glaciated snow peaks dropping into deep, dramatic gorges' }
+      ]},
+      { prompt: 'Your ideal afternoon walk:', choices: [
+        { dest: 'alentejo', text: 'An unhurried coastal trail with almost nobody else in sight' },
+        { dest: 'friuli', text: 'Strolling between vineyards, Roman mosaics, and a harbor' },
+        { dest: 'ariege', text: 'Following a high pass or exploring a vast underground cave' },
+        { dest: 'rhodope', text: 'A gentle ridge hike past mineral springs and wooden chapels' },
+        { dest: 'svaneti', text: 'A dramatic trek beneath medieval stone towers' }
+      ]},
+      { prompt: 'Dinner table energy:', choices: [
+        { dest: 'alentejo', text: 'Long, generous plates—pork and clams, sheep cheese, big reds' },
+        { dest: 'friuli', text: 'Precision and contrast—crispy cheese cakes, prosciutto, bright whites' },
+        { dest: 'ariege', text: 'Hearty alpine comfort—herb soups, buckwheat, farm cheeses' },
+        { dest: 'rhodope', text: 'Clay-pot stews, baked potatoes, pastries, and herbal teas' },
+        { dest: 'svaneti', text: 'Bold flavors—spiced meat bread, cheesy corn, fiery adjika' }
+      ]},
+      { prompt: 'How do you like your culture?', choices: [
+        { dest: 'alentejo', text: 'Polyphonic choral singing, megaliths, and fortified hill towns' },
+        { dest: 'friuli', text: 'Layered borders—Latin, Slavic, and Habsburg heritage' },
+        { dest: 'ariege', text: 'Prehistoric cave art, Cathar history, and shepherd routes' },
+        { dest: 'rhodope', text: 'Living folklore, bagpipes, and centuries-old monasteries' },
+        { dest: 'svaneti', text: 'Fierce independence, ancient tower clans, and polyphonic song' }
+      ]},
+      { prompt: 'Pace for your 35th birthday trip:', choices: [
+        { dest: 'alentejo', text: 'Slow, warm, and restorative—lots of time to exhale' },
+        { dest: 'friuli', text: 'Cultured and smooth—easy transitions between great stops' },
+        { dest: 'ariege', text: 'Outdoorsy and tucked away—off the usual radar' },
+        { dest: 'rhodope', text: 'Unhurried and nostalgic—simple pleasures, zero rush' },
+        { dest: 'svaneti', text: 'Adventurous and raw—big contrasts and memorable edges' }
+      ]},
+      { prompt: 'Pick a drink to end the night:', choices: [
+        { dest: 'alentejo', text: 'A structured regional red or crisp coastal white' },
+        { dest: 'friuli', text: 'An expressive skin-contact or indigenous white wine' },
+        { dest: 'ariege', text: 'A local digestif or mountain herbal infusion' },
+        { dest: 'rhodope', text: 'Rakija or a warm wild-herb tea' },
+        { dest: 'svaneti', text: 'Something rustic, cellar-born, and story-heavy' }
+      ]},
+      { prompt: 'What kind of comfort matters most?', choices: [
+        { dest: 'alentejo', text: 'Estate grounds, pools, and warm hospitality' },
+        { dest: 'friuli', text: 'Design-forward hotels, great dining rooms, and walkable towns' },
+        { dest: 'ariege', text: 'Cozy stone-and-timber hideaways after cold air' },
+        { dest: 'rhodope', text: 'Peaceful guesthouses or spa retreats far from crowds' },
+        { dest: 'svaneti', text: 'Characterful stays that feel like a reward after big scenery' }
+      ]},
+      { prompt: 'Which landmark draws you in?', choices: [
+        { dest: 'alentejo', text: 'A Roman villa or hilltop fortress' },
+        { dest: 'friuli', text: 'Early Christian mosaics or a Habsburg square' },
+        { dest: 'ariege', text: 'Painted Paleolithic caves' },
+        { dest: 'rhodope', text: 'A timber-framed mountain monastery' },
+        { dest: 'svaneti', text: 'A cluster of medieval defensive towers' }
+      ]},
+      { prompt: 'If the weather turns moody:', choices: [
+        { dest: 'alentejo', text: 'Read on a terrace while Atlantic wind rolls through' },
+        { dest: 'friuli', text: 'Duck into a wine bar, gallery, or historic trattoria' },
+        { dest: 'ariege', text: 'Cozy up by a hearth with cheese and bread' },
+        { dest: 'rhodope', text: 'Soak in thermal waters and watch fog drift over the pines' },
+        { dest: 'svaneti', text: 'Lean into the drama—clouds over peaks are half the point' }
+      ]},
+      { prompt: 'What do you want to say when you get home?', choices: [
+        { dest: 'alentejo', text: '“I didn’t know Europe still had beaches and plains that quiet.”' },
+        { dest: 'friuli', text: '“It felt like three countries’ worth of food in one corner.”' },
+        { dest: 'ariege', text: '“We found a secret corner of the Pyrenees with real history.”' },
+        { dest: 'rhodope', text: '“Time genuinely slowed down in those mountain villages.”' },
+        { dest: 'svaneti', text: '“It was the wildest, most distinct place we’ve ever been.”' }
+      ]}
+    ];
+
+    const shuffledQuestions = QUESTIONS.map((q, idx) => {
+      const copy = [...q.choices];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = (i * 7 + idx * 3) % (i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return { prompt: q.prompt, choices: copy };
+    });
+
+    let currentIdx = 0;
+    const answers = Array(QUESTIONS.length).fill(null);
+    let tieBonus = {};
+
+    function startQuiz() {
+      document.getElementById('heroSection').classList.add('hidden');
+      document.getElementById('resultsSection').classList.add('hidden');
+      document.getElementById('tieSection').classList.add('hidden');
+      document.getElementById('quizSection').classList.remove('hidden');
+      document.getElementById('restartTopBtn').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function restartQuiz() {
+      currentIdx = 0;
+      answers.fill(null);
+      tieBonus = {};
+      document.getElementById('quizSection').classList.add('hidden');
+      document.getElementById('tieSection').classList.add('hidden');
+      document.getElementById('resultsSection').classList.add('hidden');
+      document.getElementById('restartTopBtn').classList.add('hidden');
+      document.getElementById('heroSection').classList.remove('hidden');
+    }
+
+    function renderQuestion() {
+      const q = shuffledQuestions[currentIdx];
+      document.getElementById('questionCounter').textContent = `Question ${currentIdx + 1} of ${QUESTIONS.length}`;
+      const pct = Math.round(((currentIdx + 1) / QUESTIONS.length) * 100);
+      document.getElementById('progressPercent').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('questionPrompt').textContent = q.prompt;
+
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+      q.choices.forEach((choice) => {
+        const selected = answers[currentIdx] === choice.dest;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-2xl border transition ${
+          selected ? 'border-moss bg-moss/10 font-medium' : 'border-ink/15 hover:border-champagne bg-linen/50'
+        }`;
+        btn.textContent = choice.text;
+        btn.onclick = () => {
+          answers[currentIdx] = choice.dest;
+          document.getElementById('nextBtn').disabled = false;
+          renderQuestion();
+        };
+        container.appendChild(btn);
+      });
+
+      document.getElementById('prevBtn').disabled = currentIdx === 0;
+      document.getElementById('nextBtn').disabled = answers[currentIdx] === null;
+      document.getElementById('nextBtn').textContent = currentIdx === QUESTIONS.length - 1 ? 'See Rankings' : 'Next';
+    }
+
+    function prevQuestion() {
+      if (currentIdx > 0) {
+        currentIdx--;
+        renderQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (answers[currentIdx] === null) return;
+      if (currentIdx < QUESTIONS.length - 1) {
+        currentIdx++;
+        renderQuestion();
+      } else {
+        evaluateResults();
+      }
+    }
+
+    function computeScores() {
+      const scores = { alentejo: 0, friuli: 0, ariege: 0, rhodope: 0, svaneti: 0 };
+      answers.forEach((dest) => { if (dest) scores[dest]++; });
+      Object.entries(tieBonus).forEach(([dest, pts]) => { scores[dest] += pts; });
+      return Object.entries(scores)
+        .map(([id, points]) => ({ ...DESTINATIONS[id], points }))
+        .sort((a, b) => b.points - a.points);
+    }
+
+    function evaluateResults() {
+      const ranked = computeScores();
+      const topScore = ranked[0].points;
+      const tied = ranked.filter((r) => r.points === topScore);
+      if (tied.length > 1 && Object.keys(tieBonus).length === 0) {
+        document.getElementById('quizSection').classList.add('hidden');
+        document.getElementById('tieSection').classList.remove('hidden');
+        const tieBox = document.getElementById('tieOptions');
+        tieBox.innerHTML = '';
+        tied.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.className = 'p-4 rounded-2xl border border-champagne bg-champagne/10 text-left font-medium hover:bg-champagne/20';
+          btn.textContent = item.name;
+          btn.onclick = () => {
+            tieBonus[item.id] = 0.5;
+            document.getElementById('tieSection').classList.add('hidden');
+            showResults();
+          };
+          tieBox.appendChild(btn);
+        });
+        return;
+      }
+      showResults();
+    }
+
+    function showResults() {
+      const ranked = computeScores();
+      const winner = ranked[0];
+      document.getElementById('quizSection').classList.add('hidden');
+      document.getElementById('resultsSection').classList.remove('hidden');
+      document.getElementById('winnerTitle').textContent = `#1 — ${winner.name}`;
+      document.getElementById('winnerSummary').textContent = winner.tagline;
+      document.getElementById('winnerPreviewBtn').onclick = () => openModal(winner.id);
+      document.getElementById('winnerPdfBtn').onclick = () => downloadPdf(winner.id);
+
+      const list = document.getElementById('rankingList');
+      list.innerHTML = '';
+      ranked.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-5 border border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        card.innerHTML = `
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-champagne">#${idx + 1} · ${Math.floor(item.points)} pts</span>
+            <h4 class="text-lg font-semibold">${item.name}</h4>
+            <p class="text-sm text-ink/70">${item.tagline}</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="openModal('${item.id}')" class="px-4 py-2 rounded-full border border-ink/20 text-xs font-medium hover:bg-linen">Preview</button>
+            <button onclick="downloadPdf('${item.id}')" class="px-4 py-2 rounded-full bg-moss text-white text-xs font-medium hover:opacity-95">PDF Plan</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function openModal(id) {
+      const d = DESTINATIONS[id];
+      document.getElementById('modalTitle').textContent = d.name;
+      document.getElementById('modalContent').innerHTML =
+        `<p class="text-ink/75 mb-3">${d.tagline}</p>` +
+        d.days.map((line) => `<div class="p-3 rounded-xl bg-linen border border-ink/10">${line}</div>`).join('');
+      document.getElementById('modalPdfBtn').onclick = () => downloadPdf(id);
+      document.getElementById('planModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('planModal').classList.add('hidden');
+    }
+
+    function downloadPdf(id) {
+      const d = DESTINATIONS[id];
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      let y = 64;
+      doc.setFontSize(10);
+      doc.setTextColor(197, 160, 89);
+      doc.text('Prepared for Agnes’s 35th Birthday', 56, y);
+      y += 26;
+      doc.setFontSize(20);
+      doc.setTextColor(31, 36, 33);
+      doc.text(`${d.name} — 10-Day Plan`, 56, y);
+      y += 24;
+      doc.setFontSize(11);
+      doc.setTextColor(90, 95, 92);
+      const summaryLines = doc.splitTextToSize(d.tagline, 480);
+      doc.text(summaryLines, 56, y);
+      y += summaryLines.length * 16 + 18;
+      doc.setTextColor(31, 36, 33);
+      d.days.forEach((line) => {
+        const wrapped = doc.splitTextToSize(line, 480);
+        doc.text(wrapped, 56, y);
+        y += wrapped.length * 16 + 12;
+      });
+      doc.setFontSize(9);
+      doc.setTextColor(120, 120, 120);
+      doc.text('Prepared for Agnes’s 35th Birthday', 56, 790);
+      doc.save(`Agnes-35th-Birthday-${d.fileSlug}-10-Day-Plan.pdf`);
+    }
+  </script>
+</body>
+</html>
+
